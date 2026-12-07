@@ -38,9 +38,6 @@ sudo useradd user3
 <img src="images/01_useradd_user_1_2_3.jpg" alt="Створюємо трьох юзерів" width="600">
 
 
-![Створюємо трьох юзерівL](images/01_useradd_user_1_2_3.jpg)
-
-
 ### 2. Створюємо цільову групу для проєкту `project_team`
 
 Ізолюємо мою особисту групу: створюємо окрему групу `project_team`, яка буде прив’язана суто до цього проєкту.
@@ -59,6 +56,7 @@ sudo usermod -aG project_team user2
 sudo usermod -aG project_team user3
 
 ```
+<img src="images/02_groupadd_and_usermod_aG_user_1 _2_3.jpg" alt="Створюємо цільову групу для проєкту `project_team` та додаємо користувачів у групу" width="600">
 
 ### 4. Створюємо папку проєкту `our_project` у директорії `/opt`
 
