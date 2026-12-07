@@ -34,6 +34,10 @@ sudo useradd user2
 sudo useradd user3
 
 ```
+
+<img src="images/01_useradd_user_1_2_3.jpg" alt="Створюємо трьох юзерів" width="600">
+
+
 ![Створюємо трьох юзерівL](images/01_useradd_user_1_2_3.jpg)
 
 
