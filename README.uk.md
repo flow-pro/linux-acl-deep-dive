@@ -134,13 +134,16 @@ sudo setfacl -m g::r--,u:user2:rw- /opt/our_project/script2.sh
 
 ```
 
-<img src="images/06_setfacl_gr_README_and_getfacl.jpg" alt="Роздаємо user3 rw--, застосувавши g::r-- та перевірка getfacl" width="800">
+<img src="images/06_setfacl_gr_README_and_getfacl.jpg" alt="Роздаємо user3 rw-- на README, застосувавши g::r-- та перевірка getfacl" width="800">
 
 * `group::r--` — група зафіксована суто на читання;
 * `user:user3:rw-` — лише `user3` має право на запис;
 * `mask::rw-` — маска дозволяє `rw-`, але не розширює права групи;
 * `other::---` — стороннім користувачам доступ повністю закрито.
 
+<img src="images/07_setfacl_gr_script1_and_getfacl.jpg" alt="Роздаємо user1 rw-- на script2, застосувавши g::r-- та перевірка getfacl" width="800">
+
+<img src="08_setfacl_gr_script2_and_getfacl.jpg" alt="Роздаємо user2 rw-- на script2, застосувавши g::r-- та перевірка getfacl" width="800">
 
 **Важливий нюанс із `g::r--`:** коли ми додаємо конкретному користувачу право `w` на файл, `setfacl` автоматично перераховує маску `mask::` до `rwx`. Через це обмеження `#effective:r--` зникає, і права групи `group::` знову повертаються до `r-x`.
 
