@@ -173,7 +173,7 @@ sudo -u user1 sh -c 'echo "fail" >> /opt/our_project/README'
 
 
 
-#### 2. Імітуємо появу нового учасника в групі (`user4`)
+### 2. Імітуємо появу нового учасника в групі (`user4`)
 
 Додаємо нового користувача лише в групу `project_team` (без жодних індивідуальних ACL):
 
@@ -193,10 +193,14 @@ sudo -u user4 ls -lah /opt/our_project/
 sudo -u user4 cat /opt/our_project/README
 sudo -u user4 sh -c 'echo "overwrite" >> /opt/our_project/README'
 sudo -u user4 mv /opt/our_project/script1.sh /tmp/moved_script.sh
-sudo -u user4 rm /opt/our_project/script1.sh    *1
-sudo -u user4 /opt/our_project/script1.sh   *2
+sudo -u user4 rm /opt/our_project/script1.sh
+sudo -u user4 /opt/our_project/script1.sh
 
 ```
+
+<img src="images/12_test_by_user4_in_group_project_team.jpg" alt="Tест user4 в групі project_team без жодних індивідуальних ACL" width="800">
+
+
 
 `user4` бачить список файлів і вміст `README` — права на читання працюють.
 `user4` намагається перезаписати або видалити `README` очікувано `Permission denied`
