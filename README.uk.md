@@ -155,7 +155,6 @@ sudo setfacl -m g::r--,u:user2:rw- /opt/our_project/script2.sh
 ### 1. Тестуємо права user1, user2, user3.
 Підтвердження виконання ТЗ — кожен учасник записує у свій файл (rw-) і отримує Permission denied при спробі змінити чужий.
 
-Права user1
 
 ```bash
 sudo -u user1 sh -c 'echo "# edit by user1" >> /opt/our_project/script1.sh'
@@ -164,12 +163,15 @@ sudo -u user1 sh -c 'echo "fail" >> /opt/our_project/README'
 
 ```
 
-<img src="images/09_test_by_user1.jpg" alt="Tест user1" width="700">
+<img src="images/09_test_by_user1.jpg" alt="Tест user1" width="800">
 
 
 > **Чому використовуємо `sh -c`?** Якщо написати просто `sudo -u user4 echo "test" >> /opt/our_project/README`, то перенаправлення `>>` виконає наша поточна оболонка (з нашими правами), а не `user4`. Прапорець `-c` змушує оболонку виконати весь рядок цілком саме від імені тестового користувача.
 
+<img src="images/10_test_by_user2.jpg" alt="Tест user2" width="800">
 
+
+<img src="images/11_test_by_user3.jpg" alt="Tест user3" width="800">
 
 
 
