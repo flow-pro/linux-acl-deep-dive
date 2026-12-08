@@ -277,7 +277,7 @@ sudo -u user5 mv /opt/our_project/README /tmp/moved_readme
 
    **Результат:** `group::r-x #effective:r--` та `mask::r--`. Поки що група надійно обмежена читанням.
 
-<img src="images/14_touch_test_trap_and_getfacl.jpg" alt="Cтворюємо файл test_trap" width="700">
+<img src="images/14_touch_test_trap_and_getfacl.jpg" alt="Cтворюємо файл test_trap" width="800">
 
 3. **Видаємо точкові права `user4` БЕЗ фіксації `g::r--`:**
 
@@ -288,11 +288,11 @@ sudo -u user5 mv /opt/our_project/README /tmp/moved_readme
 
    **Результат:** маска «попливла» до `mask::rwx`, а біля `group::r-x` зникло обмеження `#effective:r--`. Тепер у всієї групи реальні права `r-x` (читання + виконання).
 
-   <img src="images/15_setfacl_without_gr.jpg" alt="Автоматичний перерахунок mask::rwx без фіксації g::r--" width="600">
+ <img src="images/15_setfacl_without_gr.jpg" alt="Автоматичний перерахунок mask::rwx без фіксації g::r--" width="800">
 
    > **Для порівняння:** так виглядає вивід `getfacl` із правильно налаштованим `g::r--` — навіть за активної маски права групи жорстко зафіксовані на рівні `group::r--`:
    >
-   > <img src="images/06_setfacl_gr--_README_and_getfacl.jpg" alt="Безпечне налаштування прав із фіксацією g::r--" width="600">
+ <img src="images/06_setfacl_gr_README_and_getfacl.jpgg" alt="Безпечне налаштування прав із фіксацією g::r--" width="800">
 
 4. **Додаємо нового учасника (`user5`) до групи та перевіряємо ескалацію привілеїв на практиці:**
 
