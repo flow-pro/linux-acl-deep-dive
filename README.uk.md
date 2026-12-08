@@ -150,68 +150,28 @@ sudo setfacl -m g::r--,u:user2:rw- /opt/our_project/script2.sh
 Щоб цього уникнути й гарантувати, що нові учасники групи `project_team` матимуть до цих файлів доступ виключно на читання, ми явно додаємо **`g::r--`** — це примусово фіксує права групи на рівні `r--`.
 
 
+## TЕСТУВАННЯ
 
-### 10. Тестуємо права (`getfacl` та `sudo -u ... sh -c`)
+### 1. Тестуємо права user1, user2, user3.
+Підтвердження виконання ТЗ — кожен учасник записує у свій файл (rw-) і отримує Permission denied при спробі змінити чужий.
 
-
-
-#### 1. Перевіряємо фінальну конфігурацію `README`
+Права user1
 
 ```bash
-getfacl /opt/our_project/README
+sudo -u user1 sh -c 'echo "# edit by user1" >> /opt/our_project/script1.sh'
+sudo -u user1 sh -c 'echo "fail" >> /opt/our_project/script2.sh'
+sudo -u user1 sh -c 'echo "fail" >> /opt/our_project/README'
 
 ```
 
-У виводі маємо побачити:
+<img src="images/09_test_by_user1.jpg" alt="Tест user1" width="700">
 
-* `group::r--` — група зафіксована суто на читання;
-* `user:user3:rw-` — лише `user3` має право на запис;
-* `mask::rw-` — маска дозволяє `rw-`, але не розширює права групи;
-* `other::---` — стороннім користувачам доступ повністю закрито.
-
-#### 2. Імітуємо появу нового учасника в групі (`user4`)
-
-Додаємо нового користувача лише в групу `project_team` (без жодних індивідуальних ACL):
-
-```bash
-sudo useradd user4
-sudo usermod -aG project_team user4
-
-```
-
-#### 3. Запускаємо тести доступу
 
 > **Чому використовуємо `sh -c`?** Якщо написати просто `sudo -u user4 echo "test" >> /opt/our_project/README`, то перенаправлення `>>` виконає наша поточна оболонка (з нашими правами), а не `user4`. Прапорець `-c` змушує оболонку виконати весь рядок цілком саме від імені тестового користувача.
 
-**Тест 1: `user3` редагує `README` (очікуємо успіх)**
 
-```bash
-sudo -u user3 sh -c 'echo "Update from user3" >> /opt/our_project/README'
 
-```
 
-Команда відпрацьовує без помилок — запис дозволено.
-
-**Тест 2: `user4` переглядає папку та читає `README` (очікуємо успіх)**
-
-```bash
-sudo -u user4 ls -la /opt/our_project/
-sudo -u user4 cat /opt/our_project/README
-
-```
-
-`user4` бачить список файлів і вміст `README` — права на читання працюють.
-
-**Тест 3: `user4` намагається перезаписати або видалити `README` (очікуємо `Permission denied`)**
-
-```bash
-sudo -u user4 sh -c 'echo "Unauthorized edit" >> /opt/our_project/README'
-sudo -u user4 rm /opt/our_project/README
-
-```
-
-* **Запис заблоковано**, бо на файлі явно зафіксовано `g::r--`.
-* **Видалення заблоковано**, бо на каталозі `/opt/our_project` стоять права `2750` (у групи немає права `w` на саму папку).
 
 
 ## Головні висновки (Key Takeaways)
