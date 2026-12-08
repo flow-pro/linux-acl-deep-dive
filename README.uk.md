@@ -158,7 +158,7 @@ sudo setfacl -m g::r--,u:user2:rw- /opt/our_project/script2.sh
 
 
 ```bash
-sudo -u user1 sh -c 'echo "# edit by user1" >> /opt/our_project/script1.sh'
+sudo -u user1 sh -c 'echo "edit by user1" >> /opt/our_project/script1.sh'
 sudo -u user1 sh -c 'echo "fail" >> /opt/our_project/script2.sh'
 sudo -u user1 sh -c 'echo "fail" >> /opt/our_project/README'
 
