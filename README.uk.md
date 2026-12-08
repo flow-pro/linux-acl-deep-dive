@@ -109,7 +109,11 @@ touch /opt/our_project/README /opt/our_project/script1.sh /opt/our_project/scrip
 
 Завдяки SGID файли вже мають групу `project_team`, а завдяки дефолтному ACL — індивідуальні права `r--` для `user1`, `user2` і `user3`.
 
-Якщо перевірити права через `getfacl`, навпроти групи `group::r-x` ми побачимо позначку **`#effective:r--`**. Чому так відбувається:
+Якщо перевірити права через `getfacl`, навпроти групи `group::r-x` ми побачимо позначку **`#effective:r--`**. 
+
+<img src="images/05_touch_files_and_getfacl.jpg" alt="Створюємо файли та перевіряємо getfacl" width="800">
+
+Чому так відбувається:
 
 * Коли на кроці 7 ми повісили дефолтний ACL на папку, `setfacl` скопіював у шаблон її поточні права для групи (`default:group::r-x` та `default:mask::r-x`).
 * Команда `touch` створює звичайні файли з базовим режимом `0666` (`rw-rw-rw-`, без права виконання `x`).
