@@ -251,68 +251,64 @@ sudo -u user5 mv /opt/our_project/README /tmp/moved_readme
 - **`user1`, `user2`, `user3`** — учасники групи `project_team`, для яких налаштовані індивідуальні правила ACL (`u:...`) із обов'язковою фіксацією `g::r--` на існуючих файлах.
 - **`user4`** — входить до групи `project_team`, але не має персональних записів ACL, тому успадковує базові права групи: суто читання (`r--`).
 - **`user5`** — зовнішній користувач поза групою `project_team`; підпадає під категорію `other::---` і не має жодних прав у проєкті.
-Створюємо свіжий файл і записуємо туди тестовий скрипт
 
-touch /opt/our_project/test_trap.sh
-echo '#!/usr/bin/bash' > /opt/our_project/test_trap.sh
-echo 'echo "Script run as: $(whoami)"' >> /opt/our_project/test_trap.sh
+---
 
-Перевіримо чи працює скрипт.
-bash /opt/our_project/test_trap.sh
+#### Хід експерименту
 
-Скрипт запущено він мого імені
+1. **Створюємо свіжий файл, записуємо тестовий скрипт і перевіряємо його роботу від свого імені:**
 
-Фіксуємо початковий стан 
+   ```bash
+   touch /opt/our_project/test_trap.sh
+   echo '#!/usr/bin/bash' > /opt/our_project/test_trap.sh
+   echo 'echo "Script run as: $(whoami)"' >> /opt/our_project/test_trap.sh
+   bash /opt/our_project/test_trap.sh
+   ```
 
-getfacl /opt/our_project/test_trap.sh
+   Скрипт успішно відпрацьовує від імені власника (`olesiash`).
 
-Результат: group::r-x #effective:r-- та mask::r--. Поки що група надійно обмежена читанням.
+2. **Фіксуємо початковий стан ACL на файлі:**
 
-14 touch test_trap.sh and getfacl.jpg
- 
+   ```bash
+   getfacl /opt/our_project/test_trap.sh
+   ```
 
-Видаємо точкові права user4 БЕЗ g::r—
+   **Результат:** `group::r-x #effective:r--` та `mask::r--`. Поки що група надійно обмежена читанням.
 
-setfacl -m u:user4:rw- /opt/our_project/test_trap.sh
+   <img src="images/14_touch_test_trap.sh_and_getfacl.jpg" alt="Початковий стан ACL на файлі test_trap.sh" width="600">
 
-Перевіряємо, і бачимо як «попливла» маска
+3. **Видаємо точкові права `user4` БЕЗ фіксації `g::r--`:**
 
-getfacl /opt/our_project/test_trap.sh
+   ```bash
+   setfacl -m u:user4:rw- /opt/our_project/test_trap.sh
+   getfacl /opt/our_project/test_trap.sh
+   ```
 
-Результат: mask::rwx, а біля group::r-x зникло #effective:r--. Тепер у всієї групи реальні права r-x (читання + виконання).
+   **Результат:** маска «попливла» до `mask::rwx`, а біля `group::r-x` зникло обмеження `#effective:r--`. Тепер у всієї групи реальні права `r-x` (читання + виконання).
 
-15 setfacl without gr.jpg
- 
+   <img src="images/15_setfacl_without_gr.jpg" alt="Автоматичний перерахунок mask::rwx без фіксації g::r--" width="600">
 
-Для порівняння скрін із налаштованим g::r—
-В групи права group::r— 
+   > **Для порівняння:** так виглядає вивід `getfacl` із правильно налаштованим `g::r--` — навіть за активної маски права групи жорстко зафіксовані на рівні `group::r--`:
+   >
+   > <img src="images/06_setfacl_gr--_README_and_getfacl.jpg" alt="Безпечне налаштування прав із фіксацією g::r--" width="600">
 
-06 setfacl gr-- README and getfacl.jpg
- 
+4. **Додаємо нового учасника (`user5`) до групи та перевіряємо ескалацію привілеїв на практиці:**
 
-Дале ще цікавіше! Тепер додаємо нового учасника у групу та подивимось на практиці, як відбувається Ескалація привілей без нашого відома.
+   ```bash
+   sudo usermod -aG project_team user5
+   getent group project_team
+   sudo -u user5 /opt/our_project/test_trap.sh
+   ```
 
-Додаємо нового учасника (user5) у групу project_team
+   <img src="images/16_user5_run_test_trap.sh.jpg" alt="Запуск скрипта test_trap.sh від імені user5" width="600">
 
-sudo usermod -aG project_team user5
-
-Перевіряємо склад групи
-getent group project_team
-
-Доводимо наслідок на практиці (запуск від user5)
-
-sudo -u user5 /opt/our_project/test_trap.sh
-
-16 user5 run test_trap.sh.jpg
- 
-
+---
 
 **Результат:** `Script run as: user5`. Хоча ми не надавали `user5` жодних індивідуальних прав і не виконували `chmod +x`, він зміг запустити файл як програму через автоматичний перерахунок `mask::`.
 
 **Висновок експерименту:** Ми надали індивідуальні права на запис (`rw-`) четвертому користувачу (`user4`) без примусової фіксації `g::r--`. Унаслідок автоматичного перерахунку `mask::` у `rwx` небажане підвищення привілеїв (**Privilege Escalation** — прихований біт виконання `x`) отримав п’ятий користувач (`user5`), який просто приєднався до групи пізніше.
 
 Для порівняння згадаємо попередній тест із `user4`, який (як і `user5` зараз) був лише доданий до групи та не мав персональних записів ACL. Тоді завдяки обов’язковій фіксації `g::r--` під час роздачі точкових прав попереднім учасникам (`user1`–`user3`) `user4` успадкував базові права групи — суто читання (`r--`) — і не зміг запустити `script1.sh`.
-
 
 
 ## Контекст застосування та масштабування
