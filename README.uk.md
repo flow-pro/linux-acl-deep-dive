@@ -87,7 +87,7 @@ sudo chmod 2750 /opt/our_project
 
 ```
 
-<img src="images/03_mkdir_chown_chmod.jpg" alt="Виконуємо mkdir,chown.chmod" width="600">
+<img src="images/03_mkdir_chown_chmod.jpg" alt="Виконуємо mkdir,chown.chmod" width="700">
 
 ### 7. Задаємо дефолтний шаблон ACL на папку
 
