@@ -277,7 +277,7 @@ sudo -u user5 mv /opt/our_project/README /tmp/moved_readme
 
    **Результат:** `group::r-x #effective:r--` та `mask::r--`. Поки що група надійно обмежена читанням.
 
-   <img src="images/14_touch_test_trap.sh_and_getfacl.jpg" alt="Початковий стан ACL на файлі test_trap" width="600">
+<img src="images/14_touch_test_trap_and_getfacl.jpg" alt="Cтворюємо файл test_trap" width="700">
 
 3. **Видаємо точкові права `user4` БЕЗ фіксації `g::r--`:**
 
