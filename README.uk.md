@@ -292,7 +292,7 @@ sudo -u user5 mv /opt/our_project/README /tmp/moved_readme
 
    > **Для порівняння:** так виглядає вивід `getfacl` із правильно налаштованим `g::r--` — навіть за активної маски права групи жорстко зафіксовані на рівні `group::r--`:
    >
- <img src="images/06_setfacl_gr_README_and_getfacl.jpgg" alt="Безпечне налаштування прав із фіксацією g::r--" width="700">
+ <img src="images/06_setfacl_gr_README_and_getfacl.jpg" alt="Безпечне налаштування прав із фіксацією g::r--" width="700">
 
 4. **Додаємо нового учасника (`user5`) до групи та перевіряємо ескалацію привілеїв на практиці:**
 
@@ -302,7 +302,7 @@ sudo -u user5 mv /opt/our_project/README /tmp/moved_readme
    sudo -u user5 /opt/our_project/test_trap.sh
    ```
 
-   <img src="16_user5_run_test_trap.jpg" alt="Запуск скрипта test_trap.sh від імені user5" width="800">
+   <img src="images/16_user5_run_test_trap.jpg" alt="Запуск скрипта test_trap.sh від імені user5" width="800">
 
 ---
 
