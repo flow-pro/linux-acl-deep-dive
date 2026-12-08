@@ -302,7 +302,7 @@ sudo -u user5 mv /opt/our_project/README /tmp/moved_readme
    sudo -u user5 /opt/our_project/test_trap.sh
    ```
 
-   <img src="images/16_user5_run_test_trap.jpg" alt="Запуск скрипта test_trap.sh від імені user5" width="800">
+<img src="images/16_user5_run_test_trap.jpg" alt="Запуск скрипта test_trap.sh від імені user5" width="700">
 
 ---
 
