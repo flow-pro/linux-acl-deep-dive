@@ -96,6 +96,9 @@ sudo chmod 2750 /opt/our_project
 sudo setfacl -d -m u:user1:r--,u:user2:r--,u:user3:r-- /opt/our_project
 
 ```
+<img src="images/04_setfacl_d_m_and_getfacl.jpg" alt="Задаємо дефолтний шаблон ACL на папку" width="600">
+
+
 
 ### 8. Створюємо файли та розбираємо `#effective:r--`
 
