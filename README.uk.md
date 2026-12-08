@@ -240,7 +240,7 @@ sudo -u user5 cp /opt/our_project/README /tmp/stolen_readme
 sudo -u user5 mv /opt/our_project/README /tmp/moved_readme
 
 ```
-<img src="images/13_test_by_user5_in_group_others.jpg" alt="Tест user5 в others" width="800">
+<img src="images/13_test_by_user5_in_group_others.jpg" alt="Tест user5 в others" width="700">
 
 
 
