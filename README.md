@@ -209,3 +209,80 @@ sudo -u user5 mv /opt/our_project/README /tmp/moved_readme
 ```
 
 <img src="images/13_test_by_user5_in_group_others.jpg" alt="Testing user5 in the others category" width="700">
+
+## Experiment: Automatic ACL `mask::` Recalculation & Implicit Privilege Escalation (`test_trap.sh`)
+
+This stage demonstrates why explicitly pinning `g::r--` is mandatory when granting granular permissions to individual users. Omitting `g::r--` triggers automatic mask recalculation (`mask::rwx`), silently breaking the intended access model and exposing an implicit execute (`x`) permission to the entire group.
+
+The most dangerous aspect is its delayed impact: the flaw does not manifest at configuration time, but surfaces later when new members join the group without dedicated ACL restrictions.
+
+**Baseline state prior to the experiment:**
+- **`user1`, `user2`, `user3`** — members of `project_team` with individual ACL entries (`u:...`) and `g::r--` pinned on existing files.
+- **`user4`** — member of `project_team` with no named ACL entries, inheriting base group permissions (`r--`).
+- **`user5`** — external user outside `project_team`, falling under `other::---` with zero project access.
+
+---
+
+#### Experiment Walkthrough
+
+1. **Create a fresh file, add a test script, and verify execution as the owner:**
+   ```bash
+   touch /opt/our_project/test_trap.sh
+   echo '#!/usr/bin/bash' > /opt/our_project/test_trap.sh
+   echo 'echo "Script run as: $(whoami)"' >> /opt/our_project/test_trap.sh
+   bash /opt/our_project/test_trap.sh
+   ```
+   The script runs cleanly as the owner (`olesiash`).
+
+2. **Record the initial ACL state of the file:**
+   ```bash
+   getfacl /opt/our_project/test_trap.sh
+   ```
+   **Result:** `group::r-x #effective:r--` and `mask::r--`. At this point, the group is safely restricted to read-only access.
+
+<img src="images/14_touch_test_trap_and_getfacl.jpg" alt="Creating test_trap.sh and checking initial getfacl output" width="800">
+
+3. **Grant granular permissions to `user4` WITHOUT pinning `g::r--`:**
+   ```bash
+   setfacl -m u:user4:rw- /opt/our_project/test_trap.sh
+   getfacl /opt/our_project/test_trap.sh
+   ```
+
+**Result:** The mask expands to `mask::rwx`, and the `#effective:r--` restriction next to `group::r-x` vanishes. Group members without explicit user ACL entries now hold `r-x` (read + execute) permissions.
+
+<img src="images/15_setfacl_without_gr.jpg" alt="Automatic recalculation to mask::rwx without pinning g::r--" width="700">
+
+   > **For comparison:** Here is the `getfacl` output when `g::r--` is properly pinned—even with an active mask, base group permissions remain strictly locked at `group::r--`:
+   >
+   > <img src="images/06_setfacl_gr_README_and_getfacl.jpg" alt="Secure ACL configuration with g::r-- pinned" width="700">
+
+4. **Add a new user (`user5`) to the group and verify privilege escalation:**
+   ```bash
+   sudo usermod -aG project_team user5
+   getent group project_team
+   sudo -u user5 /opt/our_project/test_trap.sh
+   ```
+
+<img src="images/16_user5_run_test_trap.jpg" alt="Executing test_trap.sh as user5 due to mask recalculation" width="700">
+
+---
+
+**Result:** `Script run as: user5`. Even though `user5` was never granted individual ACL permissions and `chmod +x` was never run, `user5` successfully executed the file due to the automatic `mask::` recalculation.
+
+**Experiment Conclusion:** Granting individual write access (`rw-`) to `user4` without explicitly pinning `g::r--` caused `mask::` to expand to `rwx`. Consequently, a fifth user (`user5`) who simply joined the group afterward gained unintended **Privilege Escalation** (an implicit execute `x` bit).
+
+By contrast, in our earlier test, `user4` was also added strictly to the group without personal ACL entries. Because `g::r--` had been explicitly pinned when assigning permissions to `user1`–`user3`, `user4` inherited strictly read-only group permissions (`r--`) and was blocked from executing `script1.sh`.
+
+## Summary of ACL Mechanics: How `mask::` Recalculation Works
+
+The minimum required group permissions on the shared project directory are `r-x`—without the execute (`x`) bit, group members cannot traverse into the directory (`cd`).
+
+1. **Initialization via `default` ACLs (Principle of Least Privilege):**
+   We define an inheritance template granting read-only access to the initial team members:
+   ```bash
+   sudo setfacl -d -m u:user1:r--,u:user2:r--,u:user3:r-- /opt/our_project
+   ```
+   When new files are subsequently created (`touch /opt/our_project/README /opt/our_project/script1.sh /opt/our_project/script2.sh`), Linux generates a restrictive `mask::r--`. This mask caps the inherited `group::r-x` entry to read-only **without overwriting** the underlying group entry, as evidenced by `#effective:r--`:
+
+<img src="images/05_touch_files_and_getfacl.jpg" alt="Creating files and verifying #effective:r-- with getfacl" width="800">
+
