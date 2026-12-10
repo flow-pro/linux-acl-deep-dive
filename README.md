@@ -286,3 +286,34 @@ The minimum required group permissions on the shared project directory are `r-x`
 
 <img src="images/05_touch_files_and_getfacl.jpg" alt="Creating files and verifying #effective:r-- with getfacl" width="800">
 
+2. **Secure Approach (Pinning `g::r--`):**
+   When granting write access to an individual user alongside `g::r--`, the `#effective` label disappears and the mask becomes `rw-`, while base group permissions remain hard-locked to read-only (`group::r--`):
+   ```bash
+   sudo setfacl -m g::r--,u:user3:rw- /opt/our_project/README
+   ```
+
+<img src="images/06_setfacl_gr_README_and_getfacl.jpg" alt="Granting user3 rw- on README with g::r-- pinned" width="700">
+
+3. **Insecure Approach (Omitting `g::r--` — Implicit Privilege Escalation):**
+   If individual write permissions are granted without pinning the group entry, `setfacl` automatically expands the mask to `mask::rwx`, lifting the ceiling on the underlying `group::r-x` entry:
+   ```bash
+   setfacl -m u:user4:rw- /opt/our_project/test_trap.sh
+   ```
+   In this state, any new user added to the group (`user5`) automatically inherits read and execute (`r-x`) permissions on files in the directory. Worse, if such a user is later granted write access under the false assumption that the group is read-only, they end up with full `rwx` privileges:
+
+<img src="images/16_user5_run_test_trap.jpg" alt="Unauthorized script execution by user5" width="700">
+
+## Key Takeaways
+
+1. **Enforcing the Principle of Least Privilege with ACLs requires explicitly pinning `g::r--`.**
+   In POSIX ACLs, `mask::` is a dynamic upper bound that recalculates whenever permissions change. Granting write (`w`) access to a named user (`u:user4:rw-`) **without** `g::r--` on a file whose `group::` entry is `r-x` expands the mask to `mask::rwx`, activating the execute (`x`) bit for the base group.
+2. **Automatic `mask::` recalculation creates a latent Privilege Escalation vector.**
+   The primary risk lies in its delayed effect: existing users with named ACL entries are unaffected, but every future member added to the group silently inherits execute (`x`) permissions on affected files.
+3. **Architectural separation of duties: directories govern file existence, while file ACLs govern file content.**
+   Removing write (`w`) access for the group on `/opt/our_project` (`2750`) protects files from deletion or renaming even by team members, while the directory's execute (`x`) bit strictly governs traversal (`cd`).
+4. **Command shell isolation is mandatory for accurate permission auditing.**
+   The invoking shell expands wildcards (`*`) and evaluates redirection operators (`>>`) *before* `sudo` switches user context. Always isolate audit commands inside `sudo -u <user> sh -c '...'` and pass explicit file paths rather than globbing patterns.
+
+## Use Cases & Scalability
+
+This architecture—combining local system accounts, the `SGID` bit, and explicit `setfacl` rules—is well-suited for **small engineering teams, SMB environments, or standalone isolated servers**.
