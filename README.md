@@ -307,10 +307,13 @@ The minimum required group permissions on the shared project directory are `r-x`
 
 1. **Enforcing the Principle of Least Privilege with ACLs requires explicitly pinning `g::r--`.**
    In POSIX ACLs, `mask::` is a dynamic upper bound that recalculates whenever permissions change. Granting write (`w`) access to a named user (`u:user4:rw-`) **without** `g::r--` on a file whose `group::` entry is `r-x` expands the mask to `mask::rwx`, activating the execute (`x`) bit for the base group.
+   
 2. **Automatic `mask::` recalculation creates a latent Privilege Escalation vector.**
    The primary risk lies in its delayed effect: existing users with named ACL entries are unaffected, but every future member added to the group silently inherits execute (`x`) permissions on affected files.
+   
 3. **Architectural separation of duties: directories govern file existence, while file ACLs govern file content.**
    Removing write (`w`) access for the group on `/opt/our_project` (`2750`) protects files from deletion or renaming even by team members, while the directory's execute (`x`) bit strictly governs traversal (`cd`).
+   
 4. **Command shell isolation is mandatory for accurate permission auditing.**
    The invoking shell expands wildcards (`*`) and evaluates redirection operators (`>>`) *before* `sudo` switches user context. Always isolate audit commands inside `sudo -u <user> sh -c '...'` and pass explicit file paths rather than globbing patterns.
 
