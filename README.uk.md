@@ -1,5 +1,7 @@
 # Linux Access Hardening: надійне розмежування прав доступу через POSIX ACL
 
+[English](README.md) | **Українська**
+
 Практичний розбір налаштування гранулярного контролю доступу в Linux за допомогою класичних прав (`chmod`, `SGID`) та списків контролю доступу (**ACL**). Проєкт побудовано за принципами **Найменших привілеїв (Principle of Least Privilege)** та **Zero Trust**.
 
 **Середовище та інструменти:** Ubuntu Linux • `setfacl` / `getfacl` • `SGID` • `sudo -u ... sh -c`
