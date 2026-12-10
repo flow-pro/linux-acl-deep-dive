@@ -9,11 +9,15 @@ A hands-on breakdown of configuring granular access control in Linux using tradi
 ## Key Technical Highlights
 
 - **Directory protection against file deletion (`2750`):** Explicitly restricted group permissions on the project directory to `r-x` with the `SGID` bit enabled—team members can traverse and work inside the directory, but cannot delete `README` or another user's scripts.
-- 
+  
 - **Deep dive into `mask::` and `#effective` mechanics:** Demonstrated how the default `touch` creation mode interacts with `default:mask::r-x`, and why granting `w` permission to a single user causes `setfacl` to automatically recalculate the mask to `rwx`—implicitly exposing execute (`x`) permissions to future group members without individual ACL entries.
+  
 - **Preventing privilege creep for future group members:** Explicitly pinned `g::r--` so newly added group members (`user4`) inherit strictly `read-only` access without unintended privileges.
+  
 - **Comprehensive positive and negative testing:** Verified access controls not only for core project members (`user1`–`user3`), but also for a newly added group member (`user4`) and an external user in the `others` category (`user5`).
+  
 - **Experimental proof of implicit privilege escalation (`test_trap.sh`):** Demonstrated in practice how standard POSIX `mask::` recalculation leads to implicit privilege escalation—granting write access (`rw-`) to `user4` without explicitly pinning `g::r--` automatically expands `mask::` to `rwx`, allowing a newly added group member (`user5`) to execute the script without `chmod +x` or explicit user ACL entries.
+  
 - **Shell execution nuances during permission auditing:** Explained why wrapping test commands in quotes via `sudo -u <user> sh -c '...'` is critical for accurate auditing (otherwise output redirection `>>` is evaluated by the current shell before `sudo` switches context) .
 
 ## Scenario & Technical Requirements
