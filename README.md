@@ -136,3 +136,76 @@ sudo setfacl -m g::r--,u:user2:rw- /opt/our_project/script2.sh
 <img src="images/07_setfacl_gr_script1_and_getfacl.jpg" alt="Granting user1 rw- on script1.sh with g::r-- pinned" width="700">
 <img src="images/08_setfacl_gr_script2_and_getfacl.jpg" alt="Granting user2 rw- on script2.sh with g::r-- pinned" width="700">
 
+**Critical detail regarding `g::r--`:** Whenever `w` permission is granted to a specific user on a file, `setfacl` automatically recalculates `mask::` to `rwx`. As a result, the `#effective:r--` restriction disappears, and `group::` reverts to its underlying `r-x` permissions.
+
+To prevent this and guarantee that any future `project_team` members receive strictly read-only access, we explicitly include **`g::r--`** to hard-lock the base group entry at `r--`.
+
+## Testing & Verification
+
+### 1. Verify permissions for `user1`, `user2`, and `user3`
+
+Confirming compliance with the requirements—each user can write to their assigned file (`rw-`) and receives `Permission denied` when attempting to modify another user's file:
+
+```bash
+sudo -u user1 sh -c 'echo "edit by user1" >> /opt/our_project/script1.sh'
+sudo -u user1 sh -c 'echo "fail" >> /opt/our_project/script2.sh'
+sudo -u user1 sh -c 'echo "fail" >> /opt/our_project/README'
+```
+
+<img src="images/09_test_by_user1.jpg" alt="Testing access permissions for user1" width="800">
+<img src="images/10_test_by_user2.jpg" alt="Testing access permissions for user2" width="800">
+<img src="images/11_test_by_user3.jpg" alt="Testing access permissions for user3" width="800">
+
+### 2. Simulate onboarding a new group member (`user4`)
+
+Add a new user solely to the `project_team` group (with no individual ACL entries):
+
+```bash
+sudo useradd user4
+sudo usermod -aG project_team user4
+```
+
+This demonstrates that `group::r--` combined with directory mode `2750` allows a standard team member to read project files while blocking modification, execution, deletion, or relocation.
+
+#### Run access control tests
+
+```bash
+sudo -u user4 ls -lah /opt/our_project/
+sudo -u user4 cat /opt/our_project/README
+sudo -u user4 sh -c 'echo "overwrite" >> /opt/our_project/README'
+sudo -u user4 mv /opt/our_project/script1.sh /tmp/moved_script.sh
+sudo -u user4 rm /opt/our_project/script1.sh
+sudo -u user4 /opt/our_project/script1.sh
+```
+
+<img src="images/12_test_by_user4_in_group_project_team.jpg" alt="Testing user4 in project_team without individual ACL rules" width="800">
+
+* `user4` can list the directory contents and read `README`—read permissions work as intended.
+* Attempts by `user4` to overwrite or delete `README` fail with `Permission denied`:
+  * Writing is blocked because `g::r--` is explicitly set on the file.
+  * Deletion and moving are blocked because `/opt/our_project` has mode `2750` (the group lacks write `w` permission on the parent directory).
+
+> **Technical nuances in `user4` test output:**
+> ```bash
+> sudo -u user4 rm /opt/our_project/script1.sh
+> sudo -u user4 /opt/our_project/script1.sh
+> ```
+> 1. **`rm` confirmation prompt:** Before attempting deletion, `rm` checks the file's permissions (`r--`) and warns that it is write-protected. After confirming with `y`, the kernel blocks the `unlink` syscall with `Permission denied` because the group lacks write (`w`) access to `/opt/our_project`.
+> 2. **Direct `sudo` vs. `sh -c` execution:** `sudo` refuses to invoke a target file that lacks any execute bit (`-rw-rw----+`), returning `command not found`. Wrapping the call inside `sh -c '...'` forces the shell to attempt execution directly, confirming the kernel-level `Permission denied` enforcement.
+
+### 3. Create an external user (`user5`) and test `others` isolation (`---`)
+
+```bash
+sudo useradd user5
+# Test directory listing, reading, file creation, appending, and script execution
+sudo -u user5 ls -lah /opt/our_project
+sudo -u user5 cat /opt/our_project/README
+sudo -u user5 touch /opt/our_project/test_write
+sudo -u user5 sh -c 'echo "test" >> /opt/our_project/README'
+sudo -u user5 sh -c '/opt/our_project/script1.sh'
+# Attempt to copy or move a file to /tmp
+sudo -u user5 cp /opt/our_project/README /tmp/stolen_readme
+sudo -u user5 mv /opt/our_project/README /tmp/moved_readme
+```
+
+<img src="images/13_test_by_user5_in_group_others.jpg" alt="Testing user5 in the others category" width="700">
